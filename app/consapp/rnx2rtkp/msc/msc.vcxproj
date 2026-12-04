@@ -189,6 +189,7 @@
     <ClCompile Include="..\..\..\..\src\postpos.c" />
     <ClCompile Include="..\..\..\..\src\ppp.c" />
     <ClCompile Include="..\..\..\..\src\ppp_ar.c" />
+    <ClCompile Include="..\..\..\..\src\sinexbias.c" />
     <ClCompile Include="..\..\..\..\src\preceph.c" />
     <ClCompile Include="..\..\..\..\src\rinex.c" />
     <ClCompile Include="..\..\..\..\src\sofa.c" />

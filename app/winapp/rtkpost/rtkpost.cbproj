@@ -349,6 +349,9 @@
         <CppCompile Include="..\..\..\src\ppp_ar.c">
             <BuildOrder>27</BuildOrder>
         </CppCompile>
+        <CppCompile Include="..\..\..\src\sinexbias.c">
+            <BuildOrder>28</BuildOrder>
+        </CppCompile>
         <CppCompile Include="..\..\..\src\preceph.c">
             <BuildOrder>29</BuildOrder>
         </CppCompile>

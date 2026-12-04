@@ -806,6 +806,11 @@ static void freeobsnav(obs_t *obs, nav_t *nav)
     free(nav->eph ); nav->eph =NULL; nav->n =nav->nmax =0;
     free(nav->geph); nav->geph=NULL; nav->ng=nav->ngmax=0;
     free(nav->seph); nav->seph=NULL; nav->ns=nav->nsmax=0;
+    if (nav->osb) {
+        freesinexbias(nav->osb);
+        free(nav->osb);
+        nav->osb=NULL;
+    }
 }
 /* average of single position ------------------------------------------------*/
 static int avepos(double *ra, int rcv, const obs_t *obs, const nav_t *nav,
@@ -1105,6 +1110,20 @@ static int execses(gtime_t ts, gtime_t te, double ti, const prcopt_t *popt,
     }
     if (!dcb_ok) {
 
+    }
+    /* read SINEX bias (OSB) file */
+    if (*fopt->snxbias) {
+        reppath(fopt->snxbias,path,ts,"","");
+        navs.osb=(osbdata_t *)calloc(1,sizeof(osbdata_t));
+        if (!navs.osb||readsinexbias(path,navs.osb,&navs)<0) {
+            showmsg("error : no SINEX bias data %s",path);
+            trace(2,"no SINEX bias data %s\n",path);
+            if (navs.osb) {
+                freesinexbias(navs.osb);
+                free(navs.osb);
+                navs.osb=NULL;
+            }
+        }
     }
     /* set antenna parameters */
     if (popt_.mode!=PMODE_SINGLE) {

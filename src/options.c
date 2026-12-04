@@ -193,6 +193,7 @@ EXPORT opt_t sysopts[]={
     {"file-geoidfile",  2,  (void *)&filopt_.geoid,      ""     },
     {"file-ionofile",   2,  (void *)&filopt_.iono,       ""     },
     {"file-dcbfile",    2,  (void *)&filopt_.dcb,        ""     },
+    {"file-snxbiasfile",2,  (void *)&filopt_.snxbias,   ""     },
     {"file-eopfile",    2,  (void *)&filopt_.eop,        ""     },
     {"file-blqfile",    2,  (void *)&filopt_.blq,        ""     },
     {"file-tempdir",    2,  (void *)&filopt_.tempdir,    ""     },
@@ -529,6 +530,7 @@ extern void resetsysopts(void)
     filopt_.stapos [0]='\0';
     filopt_.geoid  [0]='\0';
     filopt_.dcb    [0]='\0';
+    filopt_.snxbias[0]='\0';
     filopt_.blq    [0]='\0';
     filopt_.solstat[0]='\0';
     filopt_.trace  [0]='\0';

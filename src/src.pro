@@ -52,6 +52,7 @@ SOURCES += rtkcmn.c \
     postpos.c \
     ppp.c \
     ppp_ar.c \
+    sinexbias.c \
     preceph.c \
     rcvraw.c \
     rinex.c \

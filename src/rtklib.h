@@ -388,6 +388,10 @@ extern "C" {
 #define CODE_L6P    70                  /* obs code: B3A(P)     (BDS) */
 #define MAXCODE     70                  /* max number of obs code */
 
+/* bias measurement type (first character of the SINEX OBS field) ------------*/
+#define BIAS_CODE   0                   /* pseudorange bias */
+#define BIAS_PHASE  1                   /* carrier-phase bias */
+
 #define PMODE_SINGLE 0                  /* positioning mode: single */
 #define PMODE_DGPS   1                  /* positioning mode: DGPS/DGNSS */
 #define PMODE_KINEMA 2                  /* positioning mode: kinematic */
@@ -860,6 +864,30 @@ typedef struct {        /* SSR correction type */
     uint8_t update;     /* update flag (0:no update,1:update) */
 } ssr_t;
 
+typedef struct {        /* SINEX observable-specific bias */
+    int     sat;        /* satellite number */
+    uint8_t code;       /* signal code */
+    int     type;       /* measurement type (BIAS_CODE/BIAS_PHASE) */
+    gtime_t ts;         /* validity start time */
+    gtime_t te;         /* validity end time */
+    double  bias;       /* bias value (m) */
+    double  std;        /* standard deviation (m) */
+} osb_t;
+
+typedef struct {        /* SINEX bias hash slot */
+    int key;            /* packed lookup key */
+    int idx;            /* first record index */
+    int n;              /* number of consecutive records */
+} osbslot_t;
+
+typedef struct {        /* SINEX observable-specific bias data */
+    int       n;        /* number of records */
+    int       nmax;     /* allocated capacity */
+    osb_t    *data;     /* bias records */
+    osbslot_t *htbl;    /* hash table */
+    int        htbl_size; /* hash table size */
+} osbdata_t;
+
 typedef struct {        /* navigation data type */
     int n,nmax;         /* number of broadcast ephemeris */
     int ng,ngmax;       /* number of glonass ephemeris */
@@ -896,6 +924,7 @@ typedef struct {        /* navigation data type */
     sbsion_t sbsion[MAXBAND+1]; /* SBAS ionosphere corrections */
     dgps_t dgps[MAXSAT]; /* DGPS corrections */
     ssr_t ssr[MAXSAT];  /* SSR corrections */
+    osbdata_t *osb;     /* SINEX observable-specific biases */
 } nav_t;
 
 typedef struct {        /* station parameter type */
@@ -1136,6 +1165,7 @@ typedef struct {        /* file options type */
     char geoid  [MAXSTRPATH]; /* external geoid data file */
     char iono   [MAXSTRPATH]; /* ionosphere data file */
     char dcb    [MAXSTRPATH]; /* dcb data file */
+    char snxbias[MAXSTRPATH]; /* SINEX bias (OSB) file */
     char eop    [MAXSTRPATH]; /* eop data file */
     char blq    [MAXSTRPATH]; /* ocean tide loading blq file */
     char tempdir[MAXSTRPATH]; /* ftp/http temporary directory */
@@ -1415,6 +1445,16 @@ EXPORT const char *code2obs(uint8_t code);
 EXPORT double code2freq(int sys, uint8_t code, int fcn);
 EXPORT double sat2freq(int sat, uint8_t code, const nav_t *nav);
 EXPORT int  code2idx(int sys, uint8_t code);
+EXPORT double sigidx2freq(int sys, int idx, int fcn);
+EXPORT void satantofffreq(gtime_t time, const double *rs, int sat,
+                          const nav_t *nav, double *dantx, double *danty,
+                          double *dantz);
+EXPORT int readsinexbias(const char *file, osbdata_t *osb, const nav_t *nav);
+EXPORT int getsinexbias(const osbdata_t *osb, gtime_t time, int sat,
+                        uint8_t code, int type, const nav_t *nav,
+                        int fallback_mask, double *bias, double *std,
+                        uint8_t *code_used);
+EXPORT void freesinexbias(osbdata_t *osb);
 EXPORT int  satexclude(int sat, double var, int svh, const prcopt_t *opt);
 EXPORT int  testsnr(int base, int freq, double el, double snr,
                     const snrmask_t *mask);
