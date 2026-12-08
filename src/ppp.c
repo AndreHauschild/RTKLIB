@@ -1723,8 +1723,8 @@ static int ppp_res(int post, const obsd_t *obs, int n, const double *rs,
                   azel[1+i*2]*R2D);
 
             /* reject satellite by pre-fit residuals */
-            if (!post&&opt->maxinno[type==MEAS_PHASE?0:1]>0.0&&
-                fabs(v[nv])>opt->maxinno[type==MEAS_PHASE?0:1]) {
+            double maxinno = (post==-1?1000:1)*opt->maxinno[type==MEAS_PHASE?0:1];
+            if (post<=0&&opt->maxinno[type==MEAS_PHASE?0:1]>0.0&&fabs(v[nv])>maxinno) {
                 trace(2,"outlier (%d) rejected %s sat=%2d %s res=%9.4f el=%4.1f\n",
                       post,str,sat,mlabel,v[nv],
                       azel[1+i*2]*R2D);
@@ -1733,7 +1733,7 @@ static int ppp_res(int post, const obsd_t *obs, int n, const double *rs,
                 continue;
             }
             /* record large post-fit residuals */
-            if (post&&fabs(v[nv])>sqrt(var[nv])*THRES_REJECT) {
+            if (post>0&&fabs(v[nv])>sqrt(var[nv])*THRES_REJECT) {
                 obsi[ne]=i;
                 frqi[ne]=f;
                 typei[ne]=type;
@@ -1741,8 +1741,8 @@ static int ppp_res(int post, const obsd_t *obs, int n, const double *rs,
                 ne++;
             }
 
-            /* residuals */
-            if (!post) {
+            /* pre-fit residuals */
+            if (post<=0) {
                 satno2id(sat,satid);
                 time2epoch(obs[i].time,ep);
                 sod=ep[3]*3600.0+ep[4]*60.0+ep[5];
@@ -1786,14 +1786,14 @@ static int ppp_res(int post, const obsd_t *obs, int n, const double *rs,
             trace(4,"%s sat=%2d DIF res=%9.4f sig=%9.4f el=%4.1f\n",str,sat,
                   v[nv],sqrt(var[nv]),azel[1+i*2]*R2D);
 
-            if (!post&&fabs(v[nv])>MAXINNO_DOP) {
+            if (post<=0&&fabs(v[nv])>MAXINNO_DOP) {
                 trace(2,"outlier (%d) rejected %s sat=%2d DIF res=%9.4f el=%4.1f\n",
                       post,str,sat,v[nv],azel[1+i*2]*R2D);
                 continue;
             }
 
-            /* trace des residus Doppler effectivement envoyes au filtre */
-            if (!post) {
+            /* trace of the Doppler residuals actually sent to the filter */
+            if (post<=0) {
                 satno2id(sat,satid);
                 time2epoch(obs[i].time,ep);
                 sod=ep[3]*3600.0+ep[4]*60.0+ep[5];
@@ -1806,7 +1806,7 @@ static int ppp_res(int post, const obsd_t *obs, int n, const double *rs,
     }
 
     /* reject satellite with large and max post-fit residual */
-    if (post&&ne>0) {
+    if (post>0&&ne>0) {
         vmax=ve[0];
         maxobs=obsi[0];
         maxfrq=frqi[0];
@@ -1834,7 +1834,7 @@ static int ppp_res(int post, const obsd_t *obs, int n, const double *rs,
     for (i=0;i<nv;i++) for (j=0;j<nv;j++) {
         R[i+j*nv]=i==j?var[i]:0.0;
     }
-    return post?stat:nv;
+    return post>0?stat:nv;
 }
 /* number of estimated states ------------------------------------------------*/
 extern int pppnx(const prcopt_t *opt)
@@ -1967,8 +1967,11 @@ extern void pppos(rtk_t *rtk, const obsd_t *obs, int n, const nav_t *nav)
         matcpy(xp,rtk->x,rtk->nx,1);
         matcpy(Pp,rtk->P,rtk->nx,rtk->nx);
         
-        /* prefit residuals */
-        if (!(nv=ppp_res(0,obs,n,rs,dts,var,svh,dr,exc,nav,xp,rtk,v,H,R,azel))) {
+        /* prefit residuals
+         * NOTE: use different limit for pre-fit residuals in first iteration
+         *       by using argument post = -1
+         */
+        if (!(nv=ppp_res(i==0?-1:0,obs,n,rs,dts,var,svh,dr,exc,nav,xp,rtk,v,H,R,azel))) {
             trace(2,"%s ppp (%d) no valid obs data\n",str,i+1);
             break;
         }
