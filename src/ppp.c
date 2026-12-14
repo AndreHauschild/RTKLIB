@@ -1263,8 +1263,10 @@ static void udiono_ppp(rtk_t *rtk, const obsd_t *obs, int n, const nav_t *nav)
                 continue;
             }
             sysi=sys2clkidx(sys);
+            /* normalize the delay to the L1 reference frequency */
             ion=((P[fr]-code_dcb(rtk->x,sysi,fr,&rtk->opt))-
-                 (P[fa]-code_dcb(rtk->x,sysi,fa,&rtk->opt)))/(1.0-SQR(freqr/freqa));
+                 (P[fa]-code_dcb(rtk->x,sysi,fa,&rtk->opt)))/
+                (SQR(FREQL1/freqr)-SQR(FREQL1/freqa));
             azel=rtk->ssat[obs[i].sat-1].azel;
             ion/=ionmapf(pos,azel);
             initx(rtk,ion,VAR_IONO,j);
@@ -1387,7 +1389,9 @@ static void udbias_ppp(rtk_t *rtk, const obsd_t *obs, int n, const nav_t *nav,
                 }
                 else {
                     if (rtk->opt.ionoopt==IONOOPT_EST&&rtk->x[II(sat,&rtk->opt)]!=0.0) {
-                        ion=rtk->x[II(sat,&rtk->opt)]*ionmapf(pos,azel);
+                        /* the state is L1-referenced, convert it to the
+                         * reference signal frequency used by bias[] below */
+                        ion=rtk->x[II(sat,&rtk->opt)]*ionmapf(pos,azel)*SQR(FREQL1/freqr);
                     }
                     else {
                         fa=aux_freq_index(&rtk->opt,sys,obs+i,nav,AUX_FOR_BIAS);
@@ -1569,7 +1573,8 @@ static int model_iono(gtime_t time, const double *pos, const double *azel,
         return 1;
     }
     if (opt->ionoopt==IONOOPT_EST) {
-        *dion=x[II(sat,opt)];
+        /* Estimated delay is a vertical delay, apply the mapping function. */
+        *dion=x[II(sat,opt)]*ionmapf(pos,azel);
         *var=0.0;
         return 1;
     }
@@ -1661,8 +1666,10 @@ static int ppp_res(int post, const obsd_t *obs, int n, const double *rs,
                 if ((y=type==MEAS_PHASE?L[f]:P[f])==0.0) continue;
 
                 if ((freq=sat2freq(sat,obs[i].code[f],nav))==0.0) continue;
-                C=SQR(FREQL1/freq)*ionmapf(pos,azel+i*2)*
-                  (type==MEAS_PHASE?-1.0:1.0);
+                /* The slant factor is applied in model_iono() for the
+                 * estimated vertical delay and is already contained in the
+                 * broadcast/SBAS/IONEX delays. */
+                C=SQR(FREQL1/freq)*(type==MEAS_PHASE?-1.0:1.0);
             }
             for (k=0;k<nx;k++) H[k+nx*nv]=0.0;
 
@@ -1679,7 +1686,10 @@ static int ppp_res(int post, const obsd_t *obs, int n, const double *rs,
             }
             if (opt->ionoopt==IONOOPT_EST) {
                 if (x[II(sat,opt)]==0.0) continue;
-                H[II(sat,opt)+nx*nv]=C;
+                /* The vertical iono delay is estimated, but the residual is
+                 * in the direction of the slant, so apply the slant factor
+                 * mapping function. */
+                H[II(sat,opt)+nx*nv]=C*ionmapf(pos,azel+i*2);
             }
             if (type==MEAS_CODE&&f!=0) {
                 dcb=code_dcb(x,sysi,f,opt);
