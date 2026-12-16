@@ -34,7 +34,9 @@
 #define NCD(opt)    ((opt)->dynamics?1:0)
 #define NT(opt)     ((opt)->tropopt<TROPOPT_EST?0:((opt)->tropopt==TROPOPT_EST?1:3))
 #define NI(opt)     ((opt)->ionoopt==IONOOPT_EST?MAXSAT:0)
-#define ND(opt)     ((NF(opt)<=1)?0:(NC(opt)*(NF(opt)-1)))
+#define NDF(opt)    ((NF(opt)<=1)?0:((NF(opt)-1)-((opt)->ionoopt==IONOOPT_EST?1:0)))
+#define IDF0(opt)   ((opt)->ionoopt==IONOOPT_EST?2:1)
+#define ND(opt)     (NC(opt)*NDF(opt))
 #define NR(opt)     (NP(opt)+NC(opt)+NCD(opt)+NT(opt)+NI(opt)+ND(opt))
 #define NB(opt)     (NF(opt)*MAXSAT)
 #define NX(opt)     (NR(opt)+NB(opt))
@@ -42,7 +44,7 @@
 #define ICD(s,opt)  (NP(opt)+NC(opt))
 #define IT(opt)     (NP(opt)+NC(opt)+NCD(opt))
 #define II(s,opt)   (NP(opt)+NC(opt)+NCD(opt)+NT(opt)+(s)-1)
-#define ID(s,f,opt) (NP(opt)+NC(opt)+NCD(opt)+NT(opt)+NI(opt)+((s)*((NF(opt)<=1)?0:(NF(opt)-1)))+((f)-1))
+#define ID(s,f,opt) (NP(opt)+NC(opt)+NCD(opt)+NT(opt)+NI(opt)+((s)*NDF(opt))+((f)-IDF0(opt)))
 #define IB(s,f,opt) (NR(opt)+MAXSAT*(f)+(s)-1)
 
 #ifndef ROUND
