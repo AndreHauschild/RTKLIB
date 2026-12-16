@@ -291,7 +291,6 @@ static int sig_idx(int sys, uint8_t code)
     }
     else if (sys == SYS_GAL) {
         if (code==CODE_L1B) return (nex<1)?-1:NFREQ;   /* E1B */
-        if (code==CODE_L7I) return (nex<2)?-1:NFREQ+1; /* E5bI */
     }
     else if (sys == SYS_QZS) {
         if (code==CODE_L2S) return (nex<1)?-1:NFREQ;   /* L2CM */

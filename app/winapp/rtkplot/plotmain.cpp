@@ -183,8 +183,8 @@ __fastcall TPlot::TPlot(TComponent* Owner) : TForm(Owner)
     
     FrqType->Items->Clear();
     FrqType->Items->Add("L1/LC");
-    if (NFREQ>=2) FrqType->Items->Add("L2/E5b");
-    if (NFREQ>=3) FrqType->Items->Add("L5/E5a");
+    if (NFREQ>=2) FrqType->Items->Add("L2/E5a");
+    if (NFREQ>=3) FrqType->Items->Add("L5/E5b");
     if (NFREQ>=4) FrqType->Items->Add("L6");
     if (NFREQ>=5) FrqType->Items->Add("L7");
     if (NFREQ>=6) FrqType->Items->Add("L8");

@@ -308,8 +308,8 @@ extern "C" {
 #define OBSTYPE_ALL 0x0F                /* observation type: all */
 
 #define FREQTYPE_L1 0x01                /* Frequency type: L1/G1/E1/B1 */
-#define FREQTYPE_L2 0x02                /* Frequency type: L2/G2/E5b/B2 */
-#define FREQTYPE_L3 0x04                /* Frequency type: L5/G3/E5a/B2a */
+#define FREQTYPE_L2 0x02                /* Frequency type: L2/G2/E5a/B2 */
+#define FREQTYPE_L3 0x04                /* Frequency type: L5/G3/E5b/B2a */
 #define FREQTYPE_L4 0x08                /* Frequency type: L6/E6/B3 */
 #define FREQTYPE_L5 0x10                /* Frequency type: E5ab/B1C/B1A */
 #define FREQTYPE_L6 0x20                /* Frequency type: B2ab */

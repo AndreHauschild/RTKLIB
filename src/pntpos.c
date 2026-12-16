@@ -20,7 +20,7 @@
 *           2020/11/30 1.7  support NavIC/IRNSS in pntpos()
 *                           no support IONOOPT_LEX option in ioncorr()
 *                           improve handling of TGD correction for each system
-*                           use E1-E5b for Galileo dual-freq iono-correction
+*                           use E1-E5a for Galileo dual-freq iono-correction
 *                           use API sat2freq() to get carrier frequency
 *                           add output of velocity estimation error in estvel()
 *-----------------------------------------------------------------------------*/
@@ -138,9 +138,9 @@ static double prange(const obsd_t *obs, const nav_t *nav, const prcopt_t *opt,
             gamma=f2==1?SQR(FREQ1_GLO/FREQ2_GLO):SQR(FREQ1_GLO/FREQ3_GLO);
             return (P2-gamma*P1)/(1.0-gamma);
         }
-        else if (sys==SYS_GAL) { /* E1-E5b, E1-E5a */
-            gamma=f2==1?SQR(FREQL1/FREQE5b):SQR(FREQL1/FREQL5);
-            if (f2==1&&getseleph(SYS_GAL)) { /* F/NAV */
+        else if (sys==SYS_GAL) { /* E1-E5a (f2=1), E1-E5b (f2=2) */
+            gamma=f2==1?SQR(FREQL1/FREQL5):SQR(FREQL1/FREQE5b);
+            if (f2==2&&getseleph(SYS_GAL)) { /* E5b LC with E5a-referred clock */
                 P2-=gettgd(sat,nav,0)-gettgd(sat,nav,1); /* BGD_E5aE5b */
             }
             return (P2-gamma*P1)/(1.0-gamma);

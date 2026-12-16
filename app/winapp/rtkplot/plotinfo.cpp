@@ -334,7 +334,7 @@ void __fastcall TPlot::UpdateObsType(void)
 {
     UTF8String s;
     int i,j,n=0,cmask[MAXCODE+1]={0},fmask[10]={0};
-    const char *obstypes[] =  {"L1/LC","L2/E5b","L5/E5a","L6","L7","L8"};
+    const char *obstypes[] =  {"L1/LC","L2/E5a","L5/E5b","L6","L7","L8"};
 
     trace(3,"UpdateObsType\n");
     

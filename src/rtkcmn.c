@@ -267,7 +267,7 @@ static const char *obscodes[MAXCODE + 1]={
     "6P"
 };
 static char codepris[7][MAXFREQ][16]={  /* code priority for each freq-index */
-    /* L1/E1/B1 L2/E5b/B2b L5/E5a/B2a E6/LEX/B3 E5(a+b)         */
+    /* L1/E1/B1 L2/E5a/B2b L5/E5b/B2a E6/LEX/B3 E5(a+b)         */
     {"CPYWMNSLX","CPYWMNDLSX","IQX"    ,""       ,""        ,""}, /* GPS */
     {"CPABX"   ,"CPABX"     ,"IQX"     ,""       ,""        ,""}, /* GLO */
     {"CABXZ"   ,"XIQ"       ,"XIQ"     ,"ABCXZ"  ,"IQX"     ,""}, /* GAL */
@@ -645,10 +645,10 @@ static int code2freq_GAL(uint8_t code, double *freq)
     const char *obs=code2obs(code);
 
     switch (obs[0]) {
-        case '1': *freq=FREQL1; return 0; /* E1 */
-        case '7': *freq=FREQE5b; return 1; /* E5b */
-        case '5': *freq=FREQL5; return 2; /* E5a */
-        case '6': *freq=FREQL6; return 3; /* E6 */
+        case '1': *freq=FREQL1;   return 0; /* E1 */
+        case '5': *freq=FREQL5;   return 1; /* E5a */
+        case '7': *freq=FREQE5b;  return 2; /* E5b */
+        case '6': *freq=FREQL6;   return 3; /* E6 */
         case '8': *freq=FREQE5ab; return 4; /* E5ab */
     }
     return -1;
@@ -713,7 +713,7 @@ static int code2freq_IRN(uint8_t code, double *freq)
 *           ---------------------------------------------
 *            GPS       L1    L2    L5     -     -     -
 *            GLONASS   G1    G2    G3     -     -     -  (G1=G1,G1a,G2=G2,G2a)
-*            Galileo   E1    E5b   E5a   E6   E5ab    -
+*            Galileo   E1    E5a   E5b   E6   E5ab    -
 *            QZSS      L1    L2    L5    L6     -     -
 *            SBAS      L1     -    L5     -     -     -
 *            BDS       B1    B2b   B2a   B3   B1C   B2ab
@@ -2640,8 +2640,11 @@ static int readantex(const char *file, pcvs_t *pcvs)
             if (sscanf(buff+4,"%d",&f)<1) continue;
             for (i=0;freqs[i];i++) if (freqs[i]==f) break;
             if (freqs[i]) freq=i+1;
-            /* for Galileo E5b: save to E2, not E7  */
-            if (satsys(pcv.sat,NULL)==SYS_GAL&&f==7) freq=2;
+            /* Galileo: E5a -> slot 1, E5b -> slot 2 (ANTEX order E1,E5a,E5b) */
+            if (satsys(pcv.sat,NULL)==SYS_GAL) {
+                if      (f==5) freq=2; /* E5a, 1-based freq 2 */
+                else if (f==7) freq=3; /* E5b, 1-based freq 3 */
+            }
         }
         else if (strstr(buff+60,"END OF FREQUENCY")) {
             freq=0;
@@ -3835,8 +3838,8 @@ extern double ionppp(const double *pos, const double *azel, double re,
 /* select iono-free linear combination (L1/L2 or L1/L5) ----------------------*/
 extern int seliflc(int optnf,int sys)
 {
-    /* use L1/L5 for GPS,GAL,BDS if L5 is enabled */
-    return((optnf==2||sys==SYS_GLO)?1:2);
+    /* use L1/L5 (GAL: E1/E5a) for GPS,GAL,BDS if L5 is enabled */
+    return((optnf==2||sys==SYS_GLO||sys==SYS_GAL)?1:2);
 }
 /* troposphere model -----------------------------------------------------------
 * compute tropospheric delay by standard atmosphere and saastamoinen model

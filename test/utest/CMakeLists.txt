@@ -48,6 +48,10 @@ target_link_libraries(t_misc m ${BASE_LIBRARIES})
 add_executable(t_preceph t_preceph.c ${RTKLBI_DIR}/rtkcmn.c ${RTKLBI_DIR}/trace.c ${RTKLBI_DIR}/preceph.c ${RTKLBI_DIR}/rinex.c ${RTKLBI_DIR}/ephemeris.c ${RTKLBI_DIR}/sbas.c)
 target_link_libraries(t_preceph m ${BASE_LIBRARIES})
 
+# t_galfreq.c includes pntpos.c to exercise its private prange().
+add_executable(t_galfreq t_galfreq.c ${RTKLBI_DIR}/rtkcmn.c ${RTKLBI_DIR}/trace.c ${RTKLBI_DIR}/ephemeris.c ${RTKLBI_DIR}/preceph.c ${RTKLBI_DIR}/sbas.c ${RTKLBI_DIR}/ionex.c ${RTKLBI_DIR}/solution.c ${RTKLBI_DIR}/geoid.c)
+target_link_libraries(t_galfreq m ${BASE_LIBRARIES})
+
 add_executable(t_gloeph t_gloeph.c ${RTKLBI_DIR}/rtkcmn.c ${RTKLBI_DIR}/trace.c ${RTKLBI_DIR}/rinex.c ${RTKLBI_DIR}/ephemeris.c ${RTKLBI_DIR}/sbas.c ${RTKLBI_DIR}/preceph.c)
 target_link_libraries(t_gloeph m ${BASE_LIBRARIES})
 
@@ -76,6 +80,7 @@ add_test(NAME lambda_test COMMAND t_lambda WORKING_DIRECTORY ${CMAKE_CURRENT_SOU
 add_test(NAME atmos_test COMMAND t_atmos WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME misc_test COMMAND t_misc WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME preceph_test COMMAND t_preceph WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME galfreq_test COMMAND t_galfreq WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME gloeph_test COMMAND t_gloeph WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME geoid_test COMMAND t_geoid WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME ppp_test COMMAND t_ppp WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})

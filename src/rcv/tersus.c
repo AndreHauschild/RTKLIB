@@ -89,7 +89,7 @@ static int obsindex(obs_t *obs, gtime_t time, int sat)
 *          int    *parity O     parity known flag (0=not known,  1=known)
 *          int    *halfc O      phase measurement (0=half-cycle not added,
 *                                                  1=added)
-* return : signal frequency (0:L1,1:L2,2:L5,3:L6,4:L7,5:L8,-1:error)
+* return : frequency index (0:L1/E1,1:L2/E5a,2:L5/E5b,3:L6,4:L7,5:L8,-1:error)
 *-----------------------------------------------------------------------------*/
 static int decode_trackstat(unsigned int stat, int *sys, int *code, int *track,
                             int *plock, int *clock, int *parity, int *halfc)
@@ -137,8 +137,8 @@ static int decode_trackstat(unsigned int stat, int *sys, int *code, int *track,
         switch (sigtype) {
             case  1: freq=0; *code=CODE_L1B; break; /* E1B */
             case  2: freq=0; *code=CODE_L1C; break; /* E1C */
-            case 12: freq=2; *code=CODE_L5Q; break; /* E5aQ */
-            case 17: freq=1; *code=CODE_L7Q; break; /* E5bQ */
+            case 12: freq=1; *code=CODE_L5Q; break; /* E5aQ */
+            case 17: freq=2; *code=CODE_L7Q; break; /* E5bQ */
             case 20: freq=5; *code=CODE_L8Q; break; /* AltBOCQ */
             default: freq=-1; break;
         }

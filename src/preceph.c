@@ -45,7 +45,7 @@
 *           2017/04/11 1.16 fix bug on antenna offset correction in peph2pos()
 *           2020/11/30 1.17 support SP3-d [5] to accept more than 85 satellites
 *                           support NavIC/IRNSS in API peph2pos()
-*                           LC defined GPS/QZS L1-L2, GLO G1-G2, GAL E1-E5b,
+*                           LC defined GPS/QZS L1-L2, GLO G1-G2, GAL E1-E5a,
 *                            BDS B1I-B2I and IRN L5-S for API satantoff()
 *                           fix bug on reading SP3 file extension
 *-----------------------------------------------------------------------------*/
@@ -731,7 +731,7 @@ extern int pephclk(gtime_t time, int sat, const nav_t *nav, double *dts, double 
 * notes  : iono-free LC frequencies defined as follows:
 *            GPS/QZSS : L1-L2
 *            GLONASS  : G1-G2
-*            Galileo  : E1-E5b
+*            Galileo  : E1-E5a
 *            BDS      : B1I-B2I
 *            NavIC    : L5-S
 *-----------------------------------------------------------------------------*/
@@ -770,9 +770,9 @@ extern void satantoff(gtime_t time, const double *rs, int sat, const nav_t *nav,
         freq[0]=sat2freq(sat,CODE_L1C,nav);
         freq[1]=sat2freq(sat,CODE_L2C,nav);
     }
-    else if (sys==SYS_GAL) { /* E1-E5b */
+    else if (sys==SYS_GAL) { /* E1-E5a */
         freq[0]=FREQL1;
-        freq[1]=FREQE5b;
+        freq[1]=FREQL5;
     }
     else if (sys==SYS_CMP) { /* B1I-B2I */
         freq[0]=FREQ1_CMP;

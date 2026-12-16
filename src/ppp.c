@@ -58,11 +58,12 @@
 *                           add support for ura of ephemeris
 *           2018/10/10 1.13 support api change of satexclude()
 *           2020/11/30 1.14 use sat2freq() to get carrier frequency
-*                           use E1-E5b for Galileo iono-free LC
+*                           use E1-E5a for Galileo iono-free LC
 *           2026/03/16 1.15 full multi-frequency support (receiver DCBs in state vector)
 *                           correct bugs in PCOs and PCVs
 *           2026/03/18 1.16 add Doppler observations in PPP with receiver
 *                           clock-drift states
+*           2026/12/16 1.17 Galileo frequency slots ordered E1,E5a,E5b
 *-----------------------------------------------------------------------------*/
 #include "rtklib.h"
 

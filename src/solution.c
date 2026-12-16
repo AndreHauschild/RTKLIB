@@ -1546,7 +1546,7 @@ extern int outprcopts(uint8_t *buff, const prcopt_t *opt)
         "PPP Kinematic","PPP Static","PPP Fixed","","",""
     };
     const char *s2[]={
-        "L1","L1+L2/E5b","L1+L2/E5b+L5","L1+L2/E5b+L5+L6","L1+2+3+4+5","L1+2+3+4+5+6","","",""
+        "L1","L1+L2/E5a","L1+L2/E5a+L5/E5b","L1+L2/E5a+L5/E5b+L6","L1+2+3+4+5","L1+2+3+4+5+6","","",""
     };
     const char *s3[]={
         "Forward","Backward","Combined-Phase Reset","Combined-No Phase Reset","",""
