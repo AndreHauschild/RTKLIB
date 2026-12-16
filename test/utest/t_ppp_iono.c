@@ -214,6 +214,78 @@ static void utest_udbias_reference(void)
     free_rtk(&rtk);
     printf("%s utest_udbias_reference : OK\n",__FILE__);
 }
+/* receiver code-DCB layout: first two signals are absorbed when the iono is
+ * estimated; all but the first signal are estimated when the iono is modeled */
+static void utest_dcb_layout(void)
+{
+    prcopt_t est=prcopt_default,mod=prcopt_default,off=prcopt_default;
+    prcopt_t iflc=prcopt_default;
+    rtk_t rtk;
+    int nc,base,pppnx_est2,pppnx_mod2;
+
+    est.ionoopt=IONOOPT_EST;
+    mod.ionoopt=IONOOPT_BRDC;
+    off.ionoopt=IONOOPT_OFF;
+    iflc.ionoopt=IONOOPT_IFLC;
+    nc=NC(&est);
+
+    /* nf=2: estimated iono has no receiver DCB; modeled/off has one per system */
+    est.nf=2;
+    mod.nf=2;
+    off.nf=2;
+    assert(ND(&est)==0);
+    assert(ND(&mod)==nc);
+    assert(ND(&off)==nc);
+    assert(ID(0,1,&off)==NP(&off)+NC(&off)+NCD(&off)+NT(&off)+NI(&off));
+    pppnx_est2=pppnx(&est);
+    pppnx_mod2=pppnx(&mod);
+
+    /* nf=3: estimated iono estimates only the third signal; modeled/off
+     * estimates the second and third signals */
+    est.nf=3;
+    mod.nf=3;
+    off.nf=3;
+    assert(ND(&est)==nc);
+    assert(ND(&mod)==2*nc);
+    assert(ND(&off)==2*nc);
+    assert(pppnx(&est)-pppnx_est2==MAXSAT+nc);
+    assert(pppnx(&mod)-pppnx_mod2==MAXSAT+nc);
+
+    /* the estimated-iono block starts at f=2, the modeled block at f=1 */
+    base=NP(&est)+NC(&est)+NCD(&est)+NT(&est)+NI(&est);
+    assert(ID(0,2,&est)==base);
+    assert(ID(0,1,&mod)==NP(&mod)+NC(&mod)+NCD(&mod)+NT(&mod)+NI(&mod));
+
+    /* the last DCB state is immediately before the ambiguity block */
+    assert(ID(nc-1,NF(&est)-1,&est)==NR(&est)-1);
+    assert(IB(1,0,&est)==NR(&est));
+
+    /* code_dcb only reads the estimated slots */
+    init_rtk(&rtk,&est);
+    rtk.x[ID(0,2,&rtk.opt)]=1.25;
+    assert(code_dcb(rtk.x,0,2,&rtk.opt)==1.25);
+    assert(code_dcb(rtk.x,0,1,&rtk.opt)==0.0);
+    assert(code_dcb(rtk.x,0,0,&rtk.opt)==0.0);
+    free_rtk(&rtk);
+
+    init_rtk(&rtk,&mod);
+    rtk.x[ID(0,1,&rtk.opt)]=-5.0;
+    rtk.x[ID(0,2,&rtk.opt)]=-7.0;
+    assert(code_dcb(rtk.x,0,1,&rtk.opt)==-5.0);
+    assert(code_dcb(rtk.x,0,2,&rtk.opt)==-7.0);
+    assert(code_dcb(rtk.x,0,0,&rtk.opt)==0.0);
+    free_rtk(&rtk);
+
+    /* no DCB states for single-frequency or iono-free processing */
+    est.nf=1;
+    mod.nf=1;
+    iflc.nf=3;
+    assert(ND(&est)==0);
+    assert(ND(&mod)==0);
+    assert(ND(&iflc)==0);
+
+    printf("%s utest_dcb_layout : OK\n",__FILE__);
+}
 int main(int argc, char **argv)
 {
     if (argc>1) {
@@ -221,6 +293,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[1],"brdc")) utest_brdc_residual();
         else if (!strcmp(argv[1],"udiono")) utest_udiono_l1_reference();
         else if (!strcmp(argv[1],"udbias")) utest_udbias_reference();
+        else if (!strcmp(argv[1],"dcb")) utest_dcb_layout();
         else return 1;
         return 0;
     }
@@ -228,5 +301,6 @@ int main(int argc, char **argv)
     utest_brdc_residual();
     utest_udiono_l1_reference();
     utest_udbias_reference();
+    utest_dcb_layout();
     return 0;
 }

@@ -63,6 +63,8 @@
 *                           correct bugs in PCOs and PCVs
 *           2026/03/18 1.16 add Doppler observations in PPP with receiver
 *                           clock-drift states
+*           2026/12/16 1.18 estimate receiver code DCBs per constellation; skip the
+*                           first two signals when the ionosphere is estimated
 *-----------------------------------------------------------------------------*/
 #include "rtklib.h"
 
@@ -116,7 +118,9 @@
 #define NCD(opt)    ((opt)->dynamics?1:0)
 #define NT(opt)     ((opt)->tropopt<TROPOPT_EST?0:((opt)->tropopt==TROPOPT_EST?1:3))
 #define NI(opt)     ((opt)->ionoopt==IONOOPT_EST?MAXSAT:0)
-#define ND(opt)     ((NF(opt)<=1)?0:(NC(opt)*(NF(opt)-1)))
+#define NDF(opt)    ((NF(opt)<=1)?0:((NF(opt)-1)-((opt)->ionoopt==IONOOPT_EST?1:0)))
+#define IDF0(opt)   ((opt)->ionoopt==IONOOPT_EST?2:1)
+#define ND(opt)     (NC(opt)*NDF(opt))
 #define NR(opt)     (NP(opt)+NC(opt)+NCD(opt)+NT(opt)+NI(opt)+ND(opt))
 #define NB(opt)     (NF(opt)*MAXSAT)
 #define NX(opt)     (NR(opt)+NB(opt))
@@ -124,7 +128,7 @@
 #define ICD(s,opt)  (NP(opt)+NC(opt))
 #define IT(opt)     (NP(opt)+NC(opt)+NCD(opt))
 #define II(s,opt)   (NP(opt)+NC(opt)+NCD(opt)+NT(opt)+(s)-1)
-#define ID(s,f,opt) (NP(opt)+NC(opt)+NCD(opt)+NT(opt)+NI(opt)+((s)*((NF(opt)<=1)?0:(NF(opt)-1)))+((f)-1))
+#define ID(s,f,opt) (NP(opt)+NC(opt)+NCD(opt)+NT(opt)+NI(opt)+((s)*NDF(opt))+((f)-IDF0(opt)))
 #define IB(s,f,opt) (NR(opt)+MAXSAT*(f)+(s)-1)
 
 #define AUX_FOR_IONO 1
@@ -197,7 +201,7 @@ static int aux_freq_index(const prcopt_t *opt, int sys, const obsd_t *obs,
 /* code dcb for constellation/frequency -------------------------------------*/
 static double code_dcb(const double *x, int sysidx, int f, const prcopt_t *opt)
 {
-    if (!x||NF(opt)<=1||f==0) return 0.0;
+    if (!x||NF(opt)<=1||f<IDF0(opt)||f>=NF(opt)) return 0.0;
     return x[ID(sysidx,f,opt)];
 }
 /* write solution status for PPP ---------------------------------------------*/
@@ -263,9 +267,8 @@ extern int pppoutstat(rtk_t *rtk, char *buff, int level)
         }
     }
     /* code DCB parameters */
-    /* FIXME: this should be per constellation! */
     if (ND(&rtk->opt)>0) {
-        for (i=0;i<NC(&rtk->opt);i++) for (j=1;j<NF(&rtk->opt);j++) {
+        for (i=0;i<NC(&rtk->opt);i++) for (j=IDF0(&rtk->opt);j<NF(&rtk->opt);j++) {
             k=ID(i,j,&rtk->opt);
             if (x[k]==0.0) continue;
             p+=sprintf(p,"$DCB,%d,%.3f,%d,%d,%d,%.4f,%.4f\n",
@@ -1277,14 +1280,14 @@ static void udiono_ppp(rtk_t *rtk, const obsd_t *obs, int n, const nav_t *nav)
         }
     }
 }
-/* temporal update of L5-receiver-dcb parameters -----------------------------*/
+/* temporal update of receiver code-DCB parameters ---------------------------*/
 static void uddcb_ppp(rtk_t *rtk)
 {
     int i,sys,f;
 
     trace(3,"uddcb_ppp:\n");
 
-    for (sys=0;sys<NC(&rtk->opt);sys++) for (f=1;f<NF(&rtk->opt);f++) {
+    for (sys=0;sys<NC(&rtk->opt);sys++) for (f=IDF0(&rtk->opt);f<NF(&rtk->opt);f++) {
         i=ID(sys,f,&rtk->opt);
         if (rtk->x[i]==0.0) {
             initx(rtk,1E-6,VAR_DCB,i);
@@ -1691,7 +1694,7 @@ static int ppp_res(int post, const obsd_t *obs, int n, const double *rs,
                  * mapping function. */
                 H[II(sat,opt)+nx*nv]=C*ionmapf(pos,azel+i*2);
             }
-            if (type==MEAS_CODE&&f!=0) {
+            if (type==MEAS_CODE&&f>=IDF0(opt)) {
                 dcb=code_dcb(x,sysi,f,opt);
                 H[ID(sysi,f,opt)+nx*nv]=1.0;
             }
